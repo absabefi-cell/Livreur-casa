@@ -9,7 +9,7 @@ function section(z,t){ // t : -1 (dessous) .. 1 (milieu du capot)
   const k=bord(z),w=.93*(z>0?lerp(1,.93,sm(.8,2.3,z)):lerp(1,.95,sm(-.8,-2.3,z)))*lerp(.72,1,k),h=courbe(HAUT,z),m=.56;
   const a=t*Math.PI/2,c=Math.pow(Math.max(0,Math.cos(a)),t>0?.30:.24);
   let x=w*c*lerp(.0,1,Math.min(1,k*1.02)),y=t>0?m+(h-m)*Math.pow(Math.sin(a),1.15)*lerp(.55,1,k):m-(m-.2)*Math.pow(Math.sin(-a),1.1)*lerp(.6,1,k);
-  x-=.028*Math.exp(-Math.pow((y-.47)/.1,2))*k;x+=.012*Math.exp(-Math.pow((y-.78)/.045,2))*k;
+  x-=.028*Math.min(1,c*3)*Math.exp(-Math.pow((y-.47)/.1,2))*k;x+=.012*Math.min(1,c*3)*Math.exp(-Math.pow((y-.78)/.045,2))*k;
   return[x,y];
 }
 function grille(us,vs,f,groupe){ // surface symetrique gauche/droite, triangles ranges par groupe de materiau
@@ -52,7 +52,7 @@ const M={
 // bandeau lumineux qui epouse la caisse
 function bandeau(av,y,e,large){const P=[],I=[],n=48,R=4,s=av?1:-1;
   const zDe=(x,yy)=>{let a=1.2,b=2.3599;for(let k=0;k<24;k++){const m=(a+b)/2,z=s*m;section(z,tDe(z,yy))[0]>=x?a=m:b=m}return s*a};
-  for(let i=0;i<=n;i++){const a=lerp(-1,1,i/n)*large;for(let r=0;r<=R;r++){const yy=y-e+2*e*r/R;P.push(a*1.006,yy,zDe(Math.abs(a),yy)+s*.014)}
+  for(let i=0;i<=n;i++){const a=lerp(-1,1,i/n)*large;for(let r=0;r<=R;r++){const yy=y-e+2*e*r/R;P.push(a*1.006,yy,zDe(Math.max(.12,Math.abs(a)),yy)+s*.014)}
     if(i<n)for(let r=0;r<R;r++){const q=i*(R+1)+r,w=q+R+1;I.push(...(av?[q,w,q+1,q+1,w,w+1]:[q,q+1,w,q+1,w+1,w]))}}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();return g}
 const phare=bandeau(true,.655,.016,.80),feu=bandeau(false,.80,.022,.82);
@@ -71,12 +71,20 @@ const retros=fus(...[1,-1].map(s=>new T.SphereGeometry(.1,14,10).scale(1.05,.68,
 const joints=fus(...[1,-1].flatMap(s=>[box(.006,.42,.008,s*.934,.64,-.4),box(.006,.42,.008,s*.934,.64,.74),box(.006,.34,.008,s*.93,.68,-1.02)]));
 const poig=fus(...[1,-1].flatMap(s=>[box(.012,.026,.2,s*.932,.8,-.18),box(.012,.026,.2,s*.93,.81,-.86)]));
 const plaque=fus(box(.5,.11,.01,0,.5,2.372),box(.5,.11,.01,0,.56,-2.372));
+// inscription : enseigne lumineuse sur le toit (avant et arriere) et lettres collees sur la vitre du toit
+const TEXTE='For Hannaoui';
+function ecrit(w,h,lignes,fond,encre){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;
+  const f=()=>{x.clearRect(0,0,w,h);if(fond){x.fillStyle=fond;x.fillRect(0,0,w,h)}x.fillStyle=encre;x.textAlign='center';x.textBaseline='middle';const e=h/lignes.length;lignes.forEach((l,i)=>{let s=e*.78;do{x.font=`700 ${s}px Rubik,Arial,sans-serif`;s-=2}while(x.measureText(l).width>w*.92);x.fillText(l,w/2,e*(i+.53))});t.needsUpdate=true};f();document.fonts?.load('700 40px Rubik').then(f).catch(()=>{});return t}
+function enseigne(g){const te=ecrit(1024,200,[TEXTE],'#fff8ea','#6d0012'),m=new T.MeshStandardMaterial({map:te,emissive:0xffffff,emissiveMap:te,emissiveIntensity:.16,roughness:.6}),y=hab(.12,1)[1]+.135;
+  const b=new T.Mesh(new T.BoxGeometry(1.16,.25,.13).translate(0,y,.12),M.noir);b.castShadow=true;g.add(b,new T.Mesh(new T.PlaneGeometry(1.1,.215).rotateY(Math.PI).translate(0,y,.053),m),new T.Mesh(new T.PlaneGeometry(1.1,.215).translate(0,y,.187),m));
+  const P=[],U=[],I=[],n=16,k=10;for(let i=0;i<=n;i++)for(let j=0;j<=k;j++){const x=lerp(-.5,.5,i/n),z=lerp(-.93,-.13,j/k);let a=0,c=1;for(let q=0;q<22;q++){const o=(a+c)/2;hab(z,o)[0]>Math.abs(x)?a=o:c=o}P.push(x,hab(z,a)[1]+.01,z);U.push(1-i/n,j/k);if(i<n&&j<k){const q=i*(k+1)+j,w=q+k+1;I.push(q,q+1,w,q+1,w+1,w)}}
+  const s=new T.BufferGeometry();s.setAttribute('position',new T.Float32BufferAttribute(P,3));s.setAttribute('uv',new T.Float32BufferAttribute(U,2));s.setIndex(I);s.computeVertexNormals();g.add(new T.Mesh(s,new T.MeshStandardMaterial({map:ecrit(512,410,TEXTE.split(' '),null,'#fff8ea'),transparent:true,roughness:.5,polygonOffset:true,polygonOffsetFactor:-2})))}
 window.creerVoiture=function(couleur,detail=true){
-  const g=new T.Group(),peint=new T.MeshPhysicalMaterial({color:couleur,roughness:.32,metalness:.55,clearcoat:1,clearcoatRoughness:.06});
+  const g=new T.Group(),peint=new T.MeshPhysicalMaterial({color:couleur,roughness:.32,metalness:.55,clearcoat:1,clearcoatRoughness:.06,shadowSide:T.FrontSide});
   const add=(geo,m,ombre)=>{const o=new T.Mesh(geo,m);o.castShadow=!!ombre;g.add(o);return o};
   for(const c of[coque,cab])for(const k in c)add(c[k],k==='peint'?peint:k==='vitre'&&!detail?M.fonce:M[k],k!=='vitre');
   add(puits,M.puits);add(inter,M.noir);add(sieges,M.cuir);add(phare,M.blanc);const feux=add(feu,M.rouge.clone());add(joints,M.noir);
-  if(detail){add(volant,M.noir);add(box(.36,.21,.015,0,1.0,.58,-.15),M.ecran);add(retros,peint);add(brasR,M.noir);add(poig,M.jante);add(plaque,M.cuir)}
+  if(detail){enseigne(g);add(volant,M.noir);add(box(.36,.21,.015,0,1.0,.58,-.15),M.ecran);add(retros,peint);add(brasR,M.noir);add(poig,M.jante);add(plaque,M.cuir)}
   const roues=ROUES.map(([x,z])=>{const p=new T.Group(),r=new T.Group();p.position.set(x+Math.sign(x)*.005,RR,z);p.add(r);r.add(new T.Mesh(pneu,M.pneu),new T.Mesh(jante,M.jante),new T.Mesh(fondR,M.noir));r.children[0].castShadow=true;g.add(p);return{p,r,av:z>0}});
   return{g,peint,feux,roues,rouler(d,braq=0){for(const r of roues){r.r.rotation.x+=d/RR;if(r.av)r.p.rotation.y=braq}}};
 };
