@@ -12,10 +12,12 @@ Jouer : https://absabefi-cell.github.io/Livreur-casa/
 
 - `index.html` : le jeu (ville, commandes, livraisons, sons)
 - `voiture.js` : la voiture électrique
+- `radio.js` : la radio de la voiture
+- `musique/` : trois musiques originales style années 80, composées pour le jeu
 - `personnage.js` : le personnage et ses textures
 - `moteur3d.js` : le moteur 3D three.js (version 0.170.0)
 
-Garder les 4 fichiers dans le même dossier.
+Garder tous les fichiers et le dossier `musique` ensemble.
 
 ### Licences
 

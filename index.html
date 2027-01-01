@@ -27,10 +27,14 @@ button:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
 #b5{right:110px;bottom:106px;width:74px;height:74px}#b4{right:118px;bottom:192px;width:60px;height:60px;font-size:13px}
 #volant{position:absolute;right:12px;top:290px}#son{position:absolute;right:12px;top:238px}
 #son,#volant{min-height:44px;min-width:64px;background:#14211f99;border-radius:10px;font-size:13px}
+#bord{position:absolute;left:12px;top:136px;display:flex;gap:8px}#bord button,#poste button{min-height:44px;padding:0 10px;background:#14211f99;border-radius:10px;font-size:13px}
+#poste{position:absolute;left:12px;top:188px;width:min(252px,calc(100% - 150px));background:#14211fee;border-radius:12px;padding:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px;z-index:2}
+#poste #rtitre{grid-column:1/3;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#poste button{background:#fff8ea24}#poste #rchoix,#poste input{grid-column:1/3;width:100%}#rvol{height:32px;accent-color:#ffc94d;touch-action:none}
 #accueil{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:7vh 24px 6vh}
 #accueil h1{font:400 clamp(58px,19vw,120px)/.82 Lalezar,Rubik,sans-serif;margin:0;color:var(--craie);text-shadow:0 3px 0 var(--rouge),0 6px 22px #0006}
 #accueil p{margin:0 0 14px;max-width:34ch;text-shadow:0 1px 5px #000c}
 #jouer{width:100%;max-width:420px;min-height:60px;border-radius:14px;background:var(--rouge);font-size:21px;font-weight:700}#jouer:disabled{background:#14211fcc}
+@media(max-height:480px){#poste{left:204px;top:12px;width:262px}#son{right:136px;top:12px}#volant{right:136px;top:62px}}
 [hidden]{display:none!important}
 </style></head><body>
 <canvas id="vue"></canvas>
@@ -42,10 +46,13 @@ button:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
  <div class="hud" id="manche"><i></i></div>
  <button class="bt" id="b1">Courir</button><button class="bt" id="b2" hidden>Freiner</button><button class="bt" id="b3" hidden>Monter</button>
  <button class="bt" id="b5" hidden>Reculer</button><button class="bt" id="b4" hidden>Klaxon</button>
+ <div id="bord" hidden><button id="allure"></button><button id="radio">Radio</button></div>
+ <div id="poste" hidden><div id="rtitre" aria-live="polite"></div><button id="rmarche"></button><button id="rstation" aria-label="Changer de station"></button><button id="rprec">Précédente</button><button id="rsuiv">Suivante</button><button id="rchoix">Choisir mes chansons</button><input id="rvol" type="range" min="0" max="1" step=".05" aria-label="Volume de la radio"></div>
+ <input id="rfichiers" type="file" accept="audio/*" multiple hidden>
  <button id="son">Son : oui</button><button id="volant" hidden>Volant :<br>téléphone</button>
 </div>
 <div id="accueil"><h1>Casa<br>Livreur</h1><div><p>Ramasse les colis, traverse le quartier et livre avant la fin du temps. Touche Avancer une fois pour rouler, puis incline le téléphone comme un volant.</p><button id="jouer" disabled>Chargement…</button></div></div>
-<script src="moteur3d.js"></script><script src="personnage.js"></script><script src="voiture.js"></script>
+<script src="moteur3d.js"></script><script src="personnage.js"></script><script src="voiture.js"></script><script src="radio.js"></script>
 <script>
 {
 const T=THREE,$=i=>document.getElementById(i),PI=Math.PI,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),V=(x,y,z)=>new T.Vector3(x,y,z);
@@ -175,7 +182,7 @@ addEventListener('keydown',e=>{if(e.target.tagName!=='BUTTON'||mode!=='accueil')
 const jambes=v=>hero.g.traverse(o=>{if(o.isMesh&&/Shoes|Outfit/.test(o.material.nom))o.visible=v});
 function portiere(){if(mode==='pied'){if(H.p.distanceTo(C.p)>3.6)return;mode='auto';C.g.add(hero.g);jambes(false);hero.g.position.set(.37,-.43,-.2);hero.g.rotation.y=0;cy=C.a+PI}
  else{if(Math.abs(C.v)>2)return dire('Arrête-toi d\'abord');mode='pied';jambes(true);S.add(hero.g);H.p.set(C.p.x+Math.cos(C.a)*1.6,0,C.p.z-Math.sin(C.a)*1.6);pousse(H.p,.35);H.a=C.a;C.v=0}boutons()}
-function boutons(){const a=mode==='auto';avance(0);recule(0);centrer();$('b2').hidden=$('b4').hidden=$('b5').hidden=!a;$('auto').hidden=!a;$('b3').textContent=a?'Sortir':'Monter'}
+function boutons(){const a=mode==='auto';avance(0);recule(0);centrer();$('b2').hidden=$('b4').hidden=$('b5').hidden=!a;$('auto').hidden=$('bord').hidden=!a;$('poste').hidden=true;$('b3').textContent=a?'Sortir':'Monter'}
 let tMsg=0;function dire(t){$('msg').textContent=t;$('msg').style.opacity=1;tMsg=2.4}
 // ---------- son : ville, pas, moteur electrique, pneus (tout est synthetise) ----------
 let ac,sortie,o1,o2,gn,bruit,gVent,fVent,gVille,tPas=0,tOis=2;
@@ -198,7 +205,7 @@ function klaxon(e){if(!ac||!sonOn||kl)return;const t=ac.currentTime,v=ac.createG
 function appui(e){if(!kl)return;const p=e.pressure,a=p>0&&p<1&&p!==.5?clamp((p-.15)/.6,0,1):0,b=clamp(((e.width||1)/kl.w0-1)/.6,0,1);kl.force=Math.max(a,b)}
 function klaxonVol(){if(!kl)return;const d=ac.currentTime-kl.t;if(d<.03)return;kl.v.gain.setTargetAtTime(.07+.25*Math.max(kl.force,clamp((d-.12)/1.3,0,1)),ac.currentTime,.05)}
 function klaxonFin(){if(!kl)return;const t=ac.currentTime,k=kl;kl=null;const d=Math.max(t,k.t+.16);k.v.gain.setTargetAtTime(0,d,.022);k.os.forEach(o=>o.stop(d+.2))}
-function ambiance(dt){if(!ac)return;if(kl&&(mode!=='auto'||!sonOn))klaxonFin();klaxonVol();const t=ac.currentTime,jeu=mode!=='accueil'&&sonOn,a=mode==='auto'&&sonOn,v=Math.abs(C.v),s=(p,x)=>p.setTargetAtTime(x,t,.07);
+function ambiance(dt){RADIO.regle(mode==='auto'&&sonOn);if(!ac)return;if(kl&&(mode!=='auto'||!sonOn))klaxonFin();klaxonVol();const t=ac.currentTime,jeu=mode!=='accueil'&&sonOn,a=mode==='auto'&&sonOn,v0=Math.abs(C.v),v=v0<25?v0:25+(v0-25)*.35,s=(p,x)=>p.setTargetAtTime(x,t,.07);
  s(gVille.gain,jeu?(a?.05:.11):0);s(gn.gain,a?.05+Math.min(.13,v*.008):0);s(o1.frequency,210+v*38);s(o2.frequency,420+v*57);s(gVent.gain,a?Math.min(.5,v*.022):0);s(fVent.frequency,480+v*45);
  if(!jeu)return;if(mode==='pied'&&H.v>.3){tPas+=H.v*dt;if(tPas>(H.v>3?1.7:.78)){tPas=0;choc(H.v>3?520:420,H.v>3?2.6:1.7,.1);choc(1900,H.v>3?.35:.2,.04)}}
  if((tOis-=dt)<0){tOis=3+Math.random()*6;oiseau()}}
@@ -230,8 +237,12 @@ function pied(dt){let x=E.x+((K.KeyD||K.ArrowRight)?1:0)-((K.KeyA||K.ArrowLeft)?
  hero.g.position.set(H.p.x,haut(H.p),H.p.z);hero.g.rotation.y=H.a;hero.joue(H.v>3?'course':H.v>.2?'marche':'repos',dt,H.v>3?H.v/5.2*1.12:H.v>.2?H.v/1.456:1);
  $('b3').hidden=H.p.distanceTo(C.p)>3.6}
 function haut(p){if(p.z>130)return .16;for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(Math.abs(p.x-cen(i))<DB&&Math.abs(p.z-cen(j))<DB)return .16;return 0}
-function conduite(dt){const gaz=E.b1||K.KeyW||K.ArrowUp?1:0,ar=E.b5||K.KeyS||K.ArrowDown?1:0,fr=E.b2||K.Space||ar&&C.v>.3?1:0,x=clamp(E.x+I.x+((K.KeyD||K.ArrowRight)?1:0)-((K.KeyA||K.ArrowLeft)?1:0),-1,1);
- const vm=C.bat>0?25:3;if(gaz&&C.v<vm)C.v+=(C.v<0?14:7.5*(1-C.v/(vm*1.25)))*dt;if(fr)C.v=C.v>0?Math.max(C.v-15*dt,0):Math.min(C.v+15*dt,0);else if(ar)C.v=Math.max(C.v-4*dt,-5);if(!gaz&&!fr&&!ar)C.v-=Math.sign(C.v)*Math.min(Math.abs(C.v),(1.6+Math.abs(C.v)*.12)*dt);if(C.v>vm)C.v-=3*dt;
+// ---------- allure : vitesse max (m/s), acceleration, freinage ----------
+const AL=[['Ville',50,5,15],['Route',90,7.5,15],['Sport',130,11,20],['Turbo',160,15,26]];let al0=1;try{al0=clamp(localStorage.casaAllure??1,0,3)|0}catch(e){}
+function allure(){$('allure').textContent=AL[al0][0]+' : '+AL[al0][1]+' km/h'}allure();
+$('allure').onclick=()=>{al0=(al0+1)%4;try{localStorage.casaAllure=al0}catch(e){}allure();dire(AL[al0][0]+' : '+AL[al0][1]+' km/h')};
+function conduite(dt){const[,km,acc,fre]=AL[al0];const gaz=E.b1||K.KeyW||K.ArrowUp?1:0,ar=E.b5||K.KeyS||K.ArrowDown?1:0,fr=E.b2||K.Space||ar&&C.v>.3?1:0,x=clamp(E.x+I.x+((K.KeyD||K.ArrowRight)?1:0)-((K.KeyA||K.ArrowLeft)?1:0),-1,1);
+ const vm=C.bat>0?km/3.6:3;if(gaz&&C.v<vm)C.v+=(C.v<0?14:acc*(1-C.v/(vm*1.25)))*dt;if(fr)C.v=C.v>0?Math.max(C.v-fre*dt,0):Math.min(C.v+15*dt,0);else if(ar)C.v=Math.max(C.v-4*dt,-5);if(!gaz&&!fr&&!ar)C.v-=Math.sign(C.v)*Math.min(Math.abs(C.v),(1.6+Math.abs(C.v)*.12)*dt);if(C.v>vm)C.v=Math.max(vm,C.v-9*dt);
  const bm=.56/(1+Math.abs(C.v)*.085);C.br+=clamp(-x*bm-C.br,-2.2*dt,2.2*dt);C.a+=C.v/2.82*Math.tan(C.br)*dt;const d=C.v*dt;C.p.x+=Math.sin(C.a)*d;C.p.z+=Math.cos(C.a)*d;
  let ch=0;for(const s of[1.35,-1.35]){const q=V(C.p.x+Math.sin(C.a)*s,0,C.p.z+Math.cos(C.a)*s),x0=q.x,z0=q.z;let t=pousse(q,1);for(const o of trafic)for(const e of[1.3,-1.3]){const a=o.p.x+Math.sin(o.a)*e,b=o.p.z+Math.cos(o.a)*e,dx=q.x-a,dz=q.z-b,l=Math.hypot(dx,dz);if(l<2&&l>.01){q.x=a+dx/l*2;q.z=b+dz/l*2;t=1}}
   if(t){const mx=q.x-x0,mz=q.z-z0,m=Math.hypot(mx,mz);C.p.x+=mx;C.p.z+=mz;if(m>1e-4){const face=-(mx*Math.sin(C.a)+mz*Math.cos(C.a))/m*Math.sign(C.v||1);C.a+=(mx*Math.cos(C.a)-mz*Math.sin(C.a))*.35*Math.sign(s);if(face>.3)ch=Math.max(ch,face)}}}
