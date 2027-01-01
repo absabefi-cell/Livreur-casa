@@ -12,6 +12,7 @@ Jouer : https://absabefi-cell.github.io/Livreur-casa/
 
 - `index.html` : le jeu (ville, commandes, livraisons, sons)
 - `voiture.js` : la voiture électrique
+- `villes.js` : Casablanca, Le Caire, Ottawa et New York (rues, commerces, monuments)
 - `radio.js` : la radio de la voiture
 - `musique/` : musiques originales composées pour le jeu (style années 80 et inspiration marocaine)
 - `personnage.js` : le personnage et ses textures
