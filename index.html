@@ -28,8 +28,8 @@ button:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
 #volant{position:absolute;right:12px;top:290px}#son{position:absolute;right:12px;top:238px}
 #son,#volant{min-height:44px;min-width:64px;background:#14211f99;border-radius:10px;font-size:13px}
 #bord{position:absolute;left:12px;top:136px;display:flex;gap:8px}#bord button,#poste button{min-height:44px;padding:0 10px;background:#14211f99;border-radius:10px;font-size:13px}
-#poste{position:absolute;left:12px;top:188px;width:min(252px,calc(100% - 150px));background:#14211fee;border-radius:12px;padding:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px;z-index:2}
-#poste #rtitre{grid-column:1/3;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#poste button{background:#fff8ea24}#poste #rchoix,#poste input{grid-column:1/3;width:100%}#rvol{height:32px;accent-color:#ffc94d;touch-action:none}
+#poste{position:absolute;left:12px;top:188px;width:min(252px,calc(100% - 150px));background:#14211fee;border-radius:12px;padding:10px;display:grid;grid-template-columns:repeat(6,1fr);gap:8px;z-index:2}
+#poste #rtitre{grid-column:1/-1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#poste button{background:#fff8ea24;padding:0 4px;grid-column:span 2}#rstation{min-height:44px;width:100%;border:0;border-radius:10px;background:#35403e;color:var(--craie);font:inherit;font-size:13px;padding:0 6px;touch-action:manipulation}#poste #rstation,#poste #rchoix{grid-column:span 3;line-height:1.15}#poste input{grid-column:1/-1;width:100%}#rvol{height:32px;accent-color:#ffc94d;touch-action:none}
 #accueil{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:7vh 24px 6vh}
 #accueil h1{font:400 clamp(58px,19vw,120px)/.82 Lalezar,Rubik,sans-serif;margin:0;color:var(--craie);text-shadow:0 3px 0 var(--rouge),0 6px 22px #0006}
 #accueil p{margin:0 0 14px;max-width:34ch;text-shadow:0 1px 5px #000c}
@@ -47,7 +47,7 @@ button:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
  <button class="bt" id="b1">Courir</button><button class="bt" id="b2" hidden>Freiner</button><button class="bt" id="b3" hidden>Monter</button>
  <button class="bt" id="b5" hidden>Reculer</button><button class="bt" id="b4" hidden>Klaxon</button>
  <div id="bord" hidden><button id="allure"></button><button id="radio">Radio</button></div>
- <div id="poste" hidden><div id="rtitre" aria-live="polite"></div><button id="rmarche"></button><button id="rstation" aria-label="Changer de station"></button><button id="rprec">Précédente</button><button id="rsuiv">Suivante</button><button id="rchoix">Choisir mes chansons</button><input id="rvol" type="range" min="0" max="1" step=".05" aria-label="Volume de la radio"></div>
+ <div id="poste" hidden><div id="rtitre" aria-live="polite"></div><button id="rprec" aria-label="Chanson précédente">◀◀</button><button id="rmarche"></button><button id="rsuiv" aria-label="Chanson suivante">▶▶</button><select id="rstation" aria-label="Station"><option value="0">Casa 80</option><option value="1">Maroc</option><option value="2">Mes chansons</option><optgroup label="En direct, site officiel"><option value="3">Hit Radio</option><option value="4">Medi 1</option><option value="5">Chada FM</option><option value="6">Radio Aswat</option></optgroup></select><button id="rchoix">Choisir mes chansons</button><input id="rvol" type="range" min="0" max="1" step=".05" aria-label="Volume de la radio"></div>
  <input id="rfichiers" type="file" accept="audio/*" multiple hidden>
  <button id="son">Son : oui</button><button id="volant" hidden>Volant :<br>téléphone</button>
 </div>
@@ -157,13 +157,13 @@ const gens=[];
 // ---------- commandes ----------
 const E={x:0,y:0,b1:0,b2:0,b5:0},K={};let pm=null,pc=null;
 const vue=$('vue'),man=$('manche'),bout=man.firstElementChild;
-vue.addEventListener('pointerdown',e=>{if(mode==='accueil')return;if(e.clientX<innerWidth*.48&&!pm&&e.pointerType!=='mouse'){pm={id:e.pointerId,x:e.clientX,y:e.clientY};man.style.left=e.clientX-64+'px';man.style.top=e.clientY-64+'px';man.style.bottom='auto'}else if(!pc)pc={id:e.pointerId,x:e.clientX,y:e.clientY};try{vue.setPointerCapture(e.pointerId)}catch(_){}});
+vue.addEventListener('pointerdown',e=>{if(mode==='accueil')return;$('poste').hidden=true;if(e.clientX<innerWidth*.48&&!pm&&e.pointerType!=='mouse'){pm={id:e.pointerId,x:e.clientX,y:e.clientY};man.style.left=e.clientX-64+'px';man.style.top=e.clientY-64+'px';man.style.bottom='auto'}else if(!pc)pc={id:e.pointerId,x:e.clientX,y:e.clientY};try{vue.setPointerCapture(e.pointerId)}catch(_){}});
 vue.addEventListener('pointermove',e=>{if(pm&&e.pointerId===pm.id){let x=(e.clientX-pm.x)/48,y=(e.clientY-pm.y)/48,l=Math.hypot(x,y);if(l>1){x/=l;y/=l}E.x=x;E.y=y;bout.style.transform=`translate(${x*42}px,${y*42}px)`}else if(pc&&e.pointerId===pc.id){cy-=(e.clientX-pc.x)*.0062;cp=clamp(cp+(e.clientY-pc.y)*.004,-.12,.95);pc.x=e.clientX;pc.y=e.clientY;repriseCam=1.6}});
 const lache=e=>{if(pm&&e.pointerId===pm.id){pm=null;E.x=E.y=0;bout.style.transform='';man.style.cssText=''}if(pc&&e.pointerId===pc.id)pc=null};for(const n of['pointerup','pointercancel'])vue.addEventListener(n,lache);
 // « Avancer » / « Courir » : un toucher pour partir, un autre pour lacher. « Freiner » : garder le doigt.
 function recule(v){E.b5=v?1:0;$('b5').classList.toggle('on',!!v);$('b5').textContent=v?'Lâcher':'Reculer'}
 $('b5').addEventListener('pointerdown',e=>{e.preventDefault();const v=!E.b5;if(Math.abs(C.v)<1)centrer();avance(0);recule(v)});
-function avance(v){if(v)recule(0);E.b1=v?1:0;$('b1').classList.toggle('on',!!v);const a=mode==='auto';$('b1').textContent=v?(a?'Lâcher':'Arrêter'):(a?'Avancer':'Courir')}
+function avance(v){if(v){recule(0);$('poste').hidden=true}E.b1=v?1:0;$('b1').classList.toggle('on',!!v);const a=mode==='auto';$('b1').textContent=v?(a?'Lâcher':'Arrêter'):(a?'Avancer':'Courir')}
 $('b1').addEventListener('pointerdown',e=>{e.preventDefault();if(!E.b1&&Math.max(H.v,Math.abs(C.v))<1)centrer();avance(!E.b1)});
 {const o=$('b2'),f=v=>e=>{e.preventDefault();if(v){avance(0);recule(0);try{o.setPointerCapture(e.pointerId)}catch(_){}}E.b2=v;o.classList.toggle('on',!!v)};o.addEventListener('pointerdown',f(1));for(const n of['pointerup','pointercancel','lostpointercapture'])o.addEventListener(n,f(0))}
 // ---------- volant : inclinaison du telephone ----------
@@ -259,7 +259,9 @@ const vis=V(0,0,0),pos=V(0,0,0);let prem=true;
 function camera(dt){repriseCam-=dt;const a=mode==='auto',o=a?C.p:H.p;let d=a?6.6+Math.abs(C.v)*.06:3.5,h=a?1.25:1.5,x=Math.sin(cy)*Math.cos(cp),z=Math.cos(cy)*Math.cos(cp),y=Math.sin(cp);
  const t=V(o.x,h+haut(o)*(a?0:1),o.z);if(!a){t.x+=Math.cos(cy)*.35;t.z-=Math.sin(cy)*.35}
  for(let s=.4;s<d;s+=.2){const px=t.x+x*s,pz=t.z+z*s,py=t.y+y*s;if(py<.25){d=Math.max(.6,s-.1);break}if(murs.some(m=>px>m[0]-.25&&px<m[2]+.25&&pz>m[1]-.25&&pz<m[3]+.25)){d=Math.max(.6,s-.2);break}}
- pos.set(t.x+x*d,t.y+y*d,t.z+z*d);const k=prem?1:1-Math.exp(-dt*(a?9:14));prem=false;cam.position.lerp(pos,k);vis.lerp(t,prem?1:1-Math.exp(-dt*18));cam.lookAt(vis)}
+ pos.set(t.x+x*d,t.y+y*d,t.z+z*d);const k=prem?1:1-Math.exp(-dt*(a?9:14));prem=false;cam.position.lerp(pos,k);vis.lerp(t,prem?1:1-Math.exp(-dt*18));cam.lookAt(vis);
+ // une auto du trafic collee a la camera devient invisible pour ne pas boucher la vue
+ for(const q of trafic){const X=cam.position.x-q.p.x,Z=cam.position.z-q.p.z,s=Math.sin(q.a),c=Math.cos(q.a);q.g.visible=Math.abs(X*s+Z*c)>3.1||Math.abs(X*c-Z*s)>1.6}}
 function accueilCam(t){const a=.5+Math.sin(t*.25)*.16,w=innerWidth<innerHeight;cam.position.set(H.p.x+Math.sin(a)*(w?4.3:4.6),1.25,H.p.z+Math.cos(a)*(w?4.3:4.6));cam.lookAt(H.p.x+(w?.85:1.5),1.25,H.p.z)}
 let av=0,temps=0,lent=0,nF=0;
 function image(ms){requestAnimationFrame(image);const dt=Math.min(.05,(ms-av)/1000||.016),brut=(ms-av)/1000;av=ms;temps+=dt;
