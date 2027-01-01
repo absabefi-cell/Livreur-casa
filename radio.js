@@ -7,7 +7,7 @@ DIRECT=[['Hit Radio','https://hitradio-maroc.ice.infomaniak.ch/hitradio-maroc-12
 const lit=(k,d)=>{try{return localStorage[k]??d}catch(e){return d}},ecrit=(k,v)=>{try{localStorage[k]=v}catch(e){}};
 const au=new Audio();au.preload='none';
 let marche=lit('casaRadio','1')==='1',st=[1,3,4,5,6,7].includes(+lit('casaStation','0'))?+lit('casaStation','0'):0,no=0,perso=[],permis=false,url=null,rates=0;
-au.volume=Math.min(1,Math.max(0,+lit('casaRadioVol','.6')||0));
+let vol=Math.min(1,Math.max(0,+lit('casaRadioVol','.6')||0)),bas=1;au.volume=vol;
 const base=f=>new Promise((ok,non)=>{const r=indexedDB.open('casa-radio',1);r.onupgradeneeded=()=>r.result.createObjectStore('c');r.onerror=()=>non(r.error);r.onsuccess=()=>{const t=r.result.transaction('c','readwrite'),q=f(t.objectStore('c'));t.oncomplete=()=>{ok(q.result);r.result.close()};t.onerror=t.onabort=()=>{non(t.error);r.result.close()}}});
 const liste=()=>st===2?perso.map(f=>[f.name.replace(/\.[^.]+$/,''),f]):st===1?MAROC:st>2?[]:CASA;
 function affiche(t){const l=liste(),d=DIRECT[st-3];$('rtitre').textContent=t||(d?d[0]:l[no]?l[no][0]:'Aucune chanson');$('rstation').value=st;$('rmarche').textContent=marche?'Éteindre':'Allumer';$('radio').textContent='Radio : '+(marche?'oui':'non')}
@@ -24,8 +24,8 @@ $('rprec').onclick=()=>saute(-1);$('rsuiv').onclick=()=>saute(1);
 $('rstation').onchange=e=>{const s=+e.target.value;e.target.blur();marche=true;ecrit('casaRadio',1);station(s);if(s===2&&!perso.length)affiche('Touche Choisir mes chansons')};
 $('rchoix').onclick=()=>$('rfichiers').click();
 $('rfichiers').onchange=e=>{const l=[...e.target.files];e.target.value='';if(!l.length)return;perso=l;marche=true;ecrit('casaRadio',1);station(2);base(c=>c.put(l,'l')).catch(()=>{})};
-$('rvol').value=au.volume;$('rvol').oninput=e=>{au.volume=+e.target.value;ecrit('casaRadioVol',e.target.value)};
+$('rvol').value=vol;$('rvol').oninput=e=>{vol=+e.target.value;au.volume=vol*bas;ecrit('casaRadioVol',e.target.value)};
 try{base(c=>c.get('l')).then(l=>{if(l&&!perso.length)perso=l}).catch(()=>{})}catch(e){}
 affiche();
-window.RADIO={au,regle(v){if(v===permis)return;permis=v;if(v&&!au.getAttribute('src'))charge(st===2?0:Math.random()*3|0);else joue()}};
+window.RADIO={au,baisse(k){bas=k;au.volume=vol*k},regle(v){if(v===permis)return;permis=v;if(v&&!au.getAttribute('src'))charge(st===2?0:Math.random()*3|0);else joue()}};
 }
