@@ -24,8 +24,9 @@ button:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
 .bt{position:absolute;border-radius:50%;width:84px;height:84px;background:#14211fbb;border:2px solid #fff8ea99;font-weight:700;font-size:14px;padding:0}
 .bt.on{background:var(--menthe)}
 #b1{right:20px;bottom:34px}#b2{right:112px;bottom:22px;width:72px;height:72px}#b3{right:24px;bottom:130px;width:76px;height:76px;background:var(--rouge)}
-#b4{right:112px;bottom:112px;width:64px;height:64px;font-size:13px}
-#son{position:absolute;right:12px;top:238px;min-height:44px;min-width:64px;background:#14211f99;border-radius:10px;font-size:13px}
+#b5{right:110px;bottom:106px;width:74px;height:74px}#b4{right:118px;bottom:192px;width:60px;height:60px;font-size:13px}
+#volant{position:absolute;right:12px;top:290px}#son{position:absolute;right:12px;top:238px}
+#son,#volant{min-height:44px;min-width:64px;background:#14211f99;border-radius:10px;font-size:13px}
 #accueil{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:7vh 24px 6vh}
 #accueil h1{font:400 clamp(58px,19vw,120px)/.82 Lalezar,Rubik,sans-serif;margin:0;color:var(--craie);text-shadow:0 3px 0 var(--rouge),0 6px 22px #0006}
 #accueil p{margin:0 0 14px;max-width:34ch;text-shadow:0 1px 5px #000c}
@@ -40,10 +41,10 @@ button:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
  <div class="hud" id="msg" role="status"></div>
  <div class="hud" id="manche"><i></i></div>
  <button class="bt" id="b1">Courir</button><button class="bt" id="b2" hidden>Freiner</button><button class="bt" id="b3" hidden>Monter</button>
- <button class="bt" id="b4" hidden>Klaxon</button>
- <button id="son">Son : oui</button>
+ <button class="bt" id="b5" hidden>Reculer</button><button class="bt" id="b4" hidden>Klaxon</button>
+ <button id="son">Son : oui</button><button id="volant" hidden>Volant :<br>téléphone</button>
 </div>
-<div id="accueil"><h1>Casa<br>Livreur</h1><div><p>Ramasse les colis, traverse le quartier et livre avant la fin du temps. Glisse à droite de l'écran pour tourner la caméra.</p><button id="jouer" disabled>Chargement…</button></div></div>
+<div id="accueil"><h1>Casa<br>Livreur</h1><div><p>Ramasse les colis, traverse le quartier et livre avant la fin du temps. Touche Avancer une fois pour rouler, puis incline le téléphone comme un volant.</p><button id="jouer" disabled>Chargement…</button></div></div>
 <script src="moteur3d.js"></script><script src="personnage.js"></script><script src="voiture.js"></script>
 <script>
 {
@@ -147,19 +148,34 @@ const H={p:V(-9.2,0,-26),a:0,v:0},C={p:V(-3.6,0,-20),a:0,v:0,br:0,bat:82,...cree
 const trafic=[[0,0,0xe9eaec],[3,0,0x1f4e79],[0,2,0x3a3d42],[3,2,0xd8c9a6],[2,3,0x0f5f4e],[1,1,0xf4f4f2]].map(([i,j,c],k)=>{const v=creerVoiture(c,false);S.add(v.g);return{...v,cx:cen(i),cz:cen(j),s:k*47,v:0,p:V(0,0,0),a:0}});
 const gens=[];
 // ---------- commandes ----------
-const E={x:0,y:0,b1:0,b2:0},K={};let pm=null,pc=null;
+const E={x:0,y:0,b1:0,b2:0,b5:0},K={};let pm=null,pc=null;
 const vue=$('vue'),man=$('manche'),bout=man.firstElementChild;
 vue.addEventListener('pointerdown',e=>{if(mode==='accueil')return;if(e.clientX<innerWidth*.48&&!pm&&e.pointerType!=='mouse'){pm={id:e.pointerId,x:e.clientX,y:e.clientY};man.style.left=e.clientX-64+'px';man.style.top=e.clientY-64+'px';man.style.bottom='auto'}else if(!pc)pc={id:e.pointerId,x:e.clientX,y:e.clientY};try{vue.setPointerCapture(e.pointerId)}catch(_){}});
 vue.addEventListener('pointermove',e=>{if(pm&&e.pointerId===pm.id){let x=(e.clientX-pm.x)/48,y=(e.clientY-pm.y)/48,l=Math.hypot(x,y);if(l>1){x/=l;y/=l}E.x=x;E.y=y;bout.style.transform=`translate(${x*42}px,${y*42}px)`}else if(pc&&e.pointerId===pc.id){cy-=(e.clientX-pc.x)*.0062;cp=clamp(cp+(e.clientY-pc.y)*.004,-.12,.95);pc.x=e.clientX;pc.y=e.clientY;repriseCam=1.6}});
 const lache=e=>{if(pm&&e.pointerId===pm.id){pm=null;E.x=E.y=0;bout.style.transform='';man.style.cssText=''}if(pc&&e.pointerId===pc.id)pc=null};for(const n of['pointerup','pointercancel'])vue.addEventListener(n,lache);
-for(const b of['b1','b2']){const o=$(b),f=v=>e=>{e.preventDefault();if(v)try{o.setPointerCapture(e.pointerId)}catch(_){}E[b]=v;o.classList.toggle('on',!!v)};o.addEventListener('pointerdown',f(1));for(const n of['pointerup','pointercancel','lostpointercapture'])o.addEventListener(n,f(0))}
-addEventListener('contextmenu',e=>e.preventDefault());addEventListener('blur',()=>{for(const k in K)K[k]=0;E.b1=E.b2=0});
+// « Avancer » / « Courir » : un toucher pour partir, un autre pour lacher. « Freiner » : garder le doigt.
+function recule(v){E.b5=v?1:0;$('b5').classList.toggle('on',!!v);$('b5').textContent=v?'Lâcher':'Reculer'}
+$('b5').addEventListener('pointerdown',e=>{e.preventDefault();const v=!E.b5;if(Math.abs(C.v)<1)centrer();avance(0);recule(v)});
+function avance(v){if(v)recule(0);E.b1=v?1:0;$('b1').classList.toggle('on',!!v);const a=mode==='auto';$('b1').textContent=v?(a?'Lâcher':'Arrêter'):(a?'Avancer':'Courir')}
+$('b1').addEventListener('pointerdown',e=>{e.preventDefault();if(!E.b1&&Math.max(H.v,Math.abs(C.v))<1)centrer();avance(!E.b1)});
+{const o=$('b2'),f=v=>e=>{e.preventDefault();if(v){avance(0);recule(0);try{o.setPointerCapture(e.pointerId)}catch(_){}}E.b2=v;o.classList.toggle('on',!!v)};o.addEventListener('pointerdown',f(1));for(const n of['pointerup','pointercancel','lostpointercapture'])o.addEventListener(n,f(0))}
+// ---------- volant : inclinaison du telephone ----------
+const I={vu:false,on:true,brut:0,zero:0,x:0};
+addEventListener('deviceorientation',e=>{if(e.beta==null||e.gamma==null)return;const b=e.beta*PI/180,g=e.gamma*PI/180,a=(screen.orientation?.angle??window.orientation??0)*PI/180;
+ const ux=-Math.cos(b)*Math.sin(g),uy=Math.sin(b);I.brut=Math.asin(clamp(-(ux*Math.cos(a)-uy*Math.sin(a)),-1,1))*180/PI;if(!I.vu){I.vu=true;centrer();btVolant()}});
+function centrer(){I.zero=clamp(I.brut,-25,25)}
+function incline(dt){let d=0;if(I.vu&&I.on){const q=I.brut-I.zero,m=Math.max(0,Math.abs(q)-2)/24;d=Math.sign(q)*Math.pow(Math.min(1,m),1.25)}I.x+=(d-I.x)*Math.min(1,dt*12);if(!pm)bout.style.transform=Math.abs(I.x)>.02?`translate(${I.x*42}px,0)`:''}
+function btVolant(){$('volant').hidden=!I.vu;$('volant').innerHTML='Volant :<br>'+(I.on?'téléphone':'rond')}
+$('volant').onclick=()=>{I.on=!I.on;centrer();btVolant();dire(I.on?'Tourne le téléphone':'Utilise le rond')};
+let eveil;async function veille(){try{eveil=await navigator.wakeLock.request('screen')}catch(e){}}document.addEventListener('visibilitychange',()=>{if(!document.hidden&&mode!=='accueil')veille()});
+function capteur(){try{const D=window.DeviceOrientationEvent;if(D&&D.requestPermission)D.requestPermission().catch(()=>{})}catch(e){}veille()}
+addEventListener('contextmenu',e=>e.preventDefault());addEventListener('blur',()=>{for(const k in K)K[k]=0;E.b2=0;avance(0);recule(0)});
 addEventListener('keydown',e=>{if(e.target.tagName!=='BUTTON'||mode!=='accueil'){if(/^Arrow|Space/.test(e.code))e.preventDefault()}if(!e.repeat&&e.code==='KeyE'&&mode!=='accueil')portiere();K[e.code]=1});addEventListener('keyup',e=>K[e.code]=0);
-$('b4').addEventListener('pointerdown',()=>klaxon());$('b3').addEventListener('click',()=>portiere());
+{const o=$('b4');o.addEventListener('pointerdown',e=>{e.preventDefault();try{o.setPointerCapture(e.pointerId)}catch(_){}son();klaxon(e);o.classList.add('on')});o.addEventListener('pointermove',appui);for(const n of['pointerup','pointercancel','lostpointercapture'])o.addEventListener(n,()=>{klaxonFin();o.classList.remove('on')})}$('b3').addEventListener('click',()=>portiere());
 const jambes=v=>hero.g.traverse(o=>{if(o.isMesh&&/Shoes|Outfit/.test(o.material.nom))o.visible=v});
 function portiere(){if(mode==='pied'){if(H.p.distanceTo(C.p)>3.6)return;mode='auto';C.g.add(hero.g);jambes(false);hero.g.position.set(.37,-.43,-.2);hero.g.rotation.y=0;cy=C.a+PI}
  else{if(Math.abs(C.v)>2)return dire('Arrête-toi d\'abord');mode='pied';jambes(true);S.add(hero.g);H.p.set(C.p.x+Math.cos(C.a)*1.6,0,C.p.z-Math.sin(C.a)*1.6);pousse(H.p,.35);H.a=C.a;C.v=0}boutons()}
-function boutons(){const a=mode==='auto';$('b1').textContent=a?'Avancer':'Courir';$('b2').hidden=$('b4').hidden=!a;$('auto').hidden=!a;$('b3').textContent=a?'Sortir':'Monter'}
+function boutons(){const a=mode==='auto';avance(0);recule(0);centrer();$('b2').hidden=$('b4').hidden=$('b5').hidden=!a;$('auto').hidden=!a;$('b3').textContent=a?'Sortir':'Monter'}
 let tMsg=0;function dire(t){$('msg').textContent=t;$('msg').style.opacity=1;tMsg=2.4}
 // ---------- son : ville, pas, moteur electrique, pneus (tout est synthetise) ----------
 let ac,sortie,o1,o2,gn,bruit,gVent,fVent,gVille,tPas=0,tOis=2;
@@ -172,8 +188,17 @@ function son(){if(!ac)try{ac=new(window.AudioContext||webkitAudioContext)();cons
 function bip(f,d=.14,q=0,v=.3){if(!ac||!sonOn)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+q;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(sortie);o.start(t);o.stop(t+d)}
 function choc(f,v,d){if(!ac||!sonOn)return;const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime;s.buffer=bruit;b.type='bandpass';b.frequency.value=f*(.9+Math.random()*.2);b.Q.value=1.1;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(b);b.connect(g);g.connect(sortie);s.start(t,Math.random()*2);s.stop(t+d)}
 function oiseau(){const n=2+Math.random()*3|0,f=2300+Math.random()*900;for(let i=0;i<n;i++){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.13;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*1.35,t+.07);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.07,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.1);o.connect(g);g.connect(sortie);o.start(t);o.stop(t+.11)}}
-function klaxon(){bip(440,.38,0,.4);bip(554,.38,0,.35)}
-function ambiance(dt){if(!ac)return;const t=ac.currentTime,jeu=mode!=='accueil'&&sonOn,a=mode==='auto'&&sonOn,v=Math.abs(C.v),s=(p,x)=>p.setTargetAtTime(x,t,.07);
+// Klaxon d'auto : deux trompes (grave et aigue), son riche en harmoniques, tenu tant qu'on appuie.
+// Le volume monte avec la force du doigt si l'ecran la mesure, sinon avec la duree de l'appui.
+let kl=null;
+function klaxon(e){if(!ac||!sonOn||kl)return;const t=ac.currentTime,v=ac.createGain(),sat=ac.createWaveShaper(),c=new Float32Array(1024);for(let i=0;i<1024;i++)c[i]=Math.tanh((i/511.5-1)*3.2);sat.curve=c;
+ const hp=ac.createBiquadFilter(),p1=ac.createBiquadFilter(),p2=ac.createBiquadFilter(),lp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=330;p1.type=p2.type='peaking';p1.frequency.value=1250;p1.Q.value=1.3;p1.gain.value=7;p2.frequency.value=2700;p2.Q.value=1.6;p2.gain.value=9;lp.type='lowpass';lp.frequency.value=6200;
+ const os=[[415,0],[417,0],[502,.012],[504.5,.012]].map(([f,d])=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sawtooth';o.frequency.setValueAtTime(f*.93,t+d);o.frequency.exponentialRampToValueAtTime(f,t+d+.045);g.gain.value=.26;o.connect(g);g.connect(sat);o.start(t+d);return o});
+ sat.connect(hp);hp.connect(p1);p1.connect(p2);p2.connect(lp);lp.connect(v);v.connect(ac.destination);v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(.07,t+.018);kl={v,os,t,w0:e.width||1,force:0};appui(e)}
+function appui(e){if(!kl)return;const p=e.pressure,a=p>0&&p<1&&p!==.5?clamp((p-.15)/.6,0,1):0,b=clamp(((e.width||1)/kl.w0-1)/.6,0,1);kl.force=Math.max(a,b)}
+function klaxonVol(){if(!kl)return;const d=ac.currentTime-kl.t;if(d<.03)return;kl.v.gain.setTargetAtTime(.07+.25*Math.max(kl.force,clamp((d-.12)/1.3,0,1)),ac.currentTime,.05)}
+function klaxonFin(){if(!kl)return;const t=ac.currentTime,k=kl;kl=null;const d=Math.max(t,k.t+.16);k.v.gain.setTargetAtTime(0,d,.022);k.os.forEach(o=>o.stop(d+.2))}
+function ambiance(dt){if(!ac)return;if(kl&&(mode!=='auto'||!sonOn))klaxonFin();klaxonVol();const t=ac.currentTime,jeu=mode!=='accueil'&&sonOn,a=mode==='auto'&&sonOn,v=Math.abs(C.v),s=(p,x)=>p.setTargetAtTime(x,t,.07);
  s(gVille.gain,jeu?(a?.05:.11):0);s(gn.gain,a?.05+Math.min(.13,v*.008):0);s(o1.frequency,210+v*38);s(o2.frequency,420+v*57);s(gVent.gain,a?Math.min(.5,v*.022):0);s(fVent.frequency,480+v*45);
  if(!jeu)return;if(mode==='pied'&&H.v>.3){tPas+=H.v*dt;if(tPas>(H.v>3?1.7:.78)){tPas=0;choc(H.v>3?520:420,H.v>3?2.6:1.7,.1);choc(1900,H.v>3?.35:.2,.04)}}
  if((tOis-=dt)<0){tOis=3+Math.random()*6;oiseau()}}
@@ -198,15 +223,15 @@ function carte(){const o=mode==='auto'?C.p:H.p,z=.95;ct.setTransform(1,0,0,1,0,0
  const pt=(x,zz,c,r)=>{let a=(x-o.x)*2,b=(zz-o.z)*2,l=Math.hypot(a,b),m=100/z;if(l>m){a*=m/l;b*=m/l}ct.fillStyle=c;ct.beginPath();ct.arc(a,b,r/z,0,7);ct.fill();ct.lineWidth=3;ct.strokeStyle='#14211f';ct.stroke()};if(mode!=='auto')pt(C.p.x,C.p.z,'#c8102e',9);pt(Mi.x,Mi.z,'#ffc94d',12);
  ct.setTransform(1,0,0,1,112,112);ct.rotate(cy+PI-(mode==='auto'?C.a:H.a));ct.fillStyle='#14211f';ct.beginPath();ct.moveTo(0,-17);ct.lineTo(12,13);ct.lineTo(0,7);ct.lineTo(-12,13);ct.fill();ct.fillStyle='#fff';ct.beginPath();ct.moveTo(0,-12);ct.lineTo(8,9);ct.lineTo(0,5);ct.lineTo(-8,9);ct.fill()}
 // ---------- mise a jour ----------
-function pied(dt){let x=E.x+((K.KeyD||K.ArrowRight)?1:0)-((K.KeyA||K.ArrowLeft)?1:0),y=E.y+((K.KeyS||K.ArrowDown)?1:0)-((K.KeyW||K.ArrowUp)?1:0);const crs=E.b1||K.ShiftLeft;if(E.b1&&Math.hypot(x,y)<=.15){x=0;y=-1}const l=Math.min(1,Math.hypot(x,y));
+function pied(dt){let x=E.x+((K.KeyD||K.ArrowRight)?1:0)-((K.KeyA||K.ArrowLeft)?1:0),y=E.y+((K.KeyS||K.ArrowDown)?1:0)-((K.KeyW||K.ArrowUp)?1:0);const crs=E.b1||K.ShiftLeft;if(E.b1&&Math.hypot(x,y)<=.15){x=0;y=-1;cy-=I.x*2.1*dt}const l=Math.min(1,Math.hypot(x,y));
  const but=l>.15?(crs?5.2:1.75*Math.max(.6,l)):0;H.v+=clamp(but-H.v,-14*dt,9*dt);
  if(l>.15){const a=cy+PI-Math.atan2(x,-y);H.a+=clamp(angle(a-H.a),-9*dt,9*dt);if(!pc&&repriseCam<=0)cy+=angle(H.a+PI-cy)*dt*.9*Math.min(1,Math.abs(x)+.25)}
  H.p.x+=Math.sin(H.a)*H.v*dt;H.p.z+=Math.cos(H.a)*H.v*dt;pousse(H.p,.35);for(const c of[C,...trafic])for(const s of[1.3,0,-1.3]){const a=c.p.x+Math.sin(c.a)*s,b=c.p.z+Math.cos(c.a)*s,dx=H.p.x-a,dz=H.p.z-b,q=Math.hypot(dx,dz);if(q<1.32&&q>.01){H.p.x=a+dx/q*1.32;H.p.z=b+dz/q*1.32}}
  hero.g.position.set(H.p.x,haut(H.p),H.p.z);hero.g.rotation.y=H.a;hero.joue(H.v>3?'course':H.v>.2?'marche':'repos',dt,H.v>3?H.v/5.2*1.12:H.v>.2?H.v/1.456:1);
  $('b3').hidden=H.p.distanceTo(C.p)>3.6}
 function haut(p){if(p.z>130)return .16;for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(Math.abs(p.x-cen(i))<DB&&Math.abs(p.z-cen(j))<DB)return .16;return 0}
-function conduite(dt){const gaz=E.b1||K.KeyW||K.ArrowUp?1:0,fr=E.b2||K.KeyS||K.ArrowDown||K.Space?1:0,x=clamp(E.x+((K.KeyD||K.ArrowRight)?1:0)-((K.KeyA||K.ArrowLeft)?1:0),-1,1);
- const vm=C.bat>0?25:3;if(gaz&&C.v<vm)C.v+=(C.v<0?14:7.5*(1-C.v/(vm*1.25)))*dt;if(fr)C.v=C.v>0?Math.max(C.v-15*dt,-.01):Math.max(C.v-5*dt,-5);if(!gaz&&!fr)C.v-=Math.sign(C.v)*Math.min(Math.abs(C.v),(1.6+Math.abs(C.v)*.12)*dt);if(C.v>vm)C.v-=3*dt;
+function conduite(dt){const gaz=E.b1||K.KeyW||K.ArrowUp?1:0,ar=E.b5||K.KeyS||K.ArrowDown?1:0,fr=E.b2||K.Space||ar&&C.v>.3?1:0,x=clamp(E.x+I.x+((K.KeyD||K.ArrowRight)?1:0)-((K.KeyA||K.ArrowLeft)?1:0),-1,1);
+ const vm=C.bat>0?25:3;if(gaz&&C.v<vm)C.v+=(C.v<0?14:7.5*(1-C.v/(vm*1.25)))*dt;if(fr)C.v=C.v>0?Math.max(C.v-15*dt,0):Math.min(C.v+15*dt,0);else if(ar)C.v=Math.max(C.v-4*dt,-5);if(!gaz&&!fr&&!ar)C.v-=Math.sign(C.v)*Math.min(Math.abs(C.v),(1.6+Math.abs(C.v)*.12)*dt);if(C.v>vm)C.v-=3*dt;
  const bm=.56/(1+Math.abs(C.v)*.085);C.br+=clamp(-x*bm-C.br,-2.2*dt,2.2*dt);C.a+=C.v/2.82*Math.tan(C.br)*dt;const d=C.v*dt;C.p.x+=Math.sin(C.a)*d;C.p.z+=Math.cos(C.a)*d;
  let ch=0;for(const s of[1.35,-1.35]){const q=V(C.p.x+Math.sin(C.a)*s,0,C.p.z+Math.cos(C.a)*s),x0=q.x,z0=q.z;let t=pousse(q,1);for(const o of trafic)for(const e of[1.3,-1.3]){const a=o.p.x+Math.sin(o.a)*e,b=o.p.z+Math.cos(o.a)*e,dx=q.x-a,dz=q.z-b,l=Math.hypot(dx,dz);if(l<2&&l>.01){q.x=a+dx/l*2;q.z=b+dz/l*2;t=1}}
   if(t){const mx=q.x-x0,mz=q.z-z0,m=Math.hypot(mx,mz);C.p.x+=mx;C.p.z+=mz;if(m>1e-4){const face=-(mx*Math.sin(C.a)+mz*Math.cos(C.a))/m*Math.sign(C.v||1);C.a+=(mx*Math.cos(C.a)-mz*Math.sin(C.a))*.35*Math.sign(s);if(face>.3)ch=Math.max(ch,face)}}}
@@ -227,7 +252,7 @@ function camera(dt){repriseCam-=dt;const a=mode==='auto',o=a?C.p:H.p;let d=a?6.6
 function accueilCam(t){const a=.5+Math.sin(t*.25)*.16,w=innerWidth<innerHeight;cam.position.set(H.p.x+Math.sin(a)*(w?4.3:4.6),1.25,H.p.z+Math.cos(a)*(w?4.3:4.6));cam.lookAt(H.p.x+(w?.85:1.5),1.25,H.p.z)}
 let av=0,temps=0,lent=0,nF=0;
 function image(ms){requestAnimationFrame(image);const dt=Math.min(.05,(ms-av)/1000||.016),brut=(ms-av)/1000;av=ms;temps+=dt;
- if(mode==='accueil'){hero.joue('repos',dt);hero.g.position.set(H.p.x,haut(H.p),H.p.z);accueilCam(temps)}else{mode==='pied'?pied(dt):conduite(dt);mission(dt);camera(dt);if(++nF%3===0)carte();if(tMsg>0&&(tMsg-=dt)<=0)$('msg').style.opacity=0}
+ if(mode==='accueil'){hero.joue('repos',dt);hero.g.position.set(H.p.x,haut(H.p),H.p.z);accueilCam(temps)}else{incline(dt);mode==='pied'?pied(dt):conduite(dt);mission(dt);camera(dt);if(++nF%3===0)carte();if(tMsg>0&&(tMsg-=dt)<=0)$('msg').style.opacity=0}
  rue(dt);C.g.position.copy(C.p).y=mode==='auto'||true?haut(C.p):0;C.g.rotation.y=C.a;
  const o=mode==='auto'?C.p:H.p;soleil.target.position.set(Math.round(o.x*2)/2,0,Math.round(o.z*2)/2);soleil.position.copy(soleil.target.position).addScaledVector(DIR,95);ciel.position.copy(cam.position);
  ambiance(dt);
@@ -237,7 +262,7 @@ Promise.all([lire(PERSO.heros),lire(PERSO.pieton)]).then(([h,p])=>{hero=acteur(h
  const St=[['#f2efe6','#8d8f98'],['#b5503c','#ffffff'],['#d9b04a','#6f6257'],['#3d6c97','#c9b79a'],['#7b8a5a','#555a66'],['#e7d7be','#ffffff'],['#39424e','#8f8475'],['#8f4a62','#9aa0ac']],Pe=[0xd9a982,0xb98560,0xe8c09c,0x8f6244],Ch=[0x3a2c24,0x1f1a18,0x8a8580,0x5a4030];
  St.forEach(([c,q],i)=>{const a=acteur(p.scene,h.animations,{peau:Pe[i%4],cheveux:Ch[(i*3+1)%4],chemise:c,pantalon:q,barbe:i%3?0:.9}),b=[[1,0],[1,1],[2,0],[1,2],[2,1],[2,2],[1,0],[2,3]][i];a.g.scale.setScalar(.95+(i*37%10)/90);Object.assign(a,{cx:cen(b[0]),cz:cen(b[1]),s:i*31+12,sens:i%2?1:-1,v:1.15+(i%4)*.12,p:V(0,0,0),dec:0,r:(i%3)*.5,pause:-i,cycle:12});gens.push(a)});
  $('jouer').disabled=false;$('jouer').textContent='Jouer';requestAnimationFrame(image)}).catch(e=>{$('jouer').textContent='Erreur de chargement';console.error(e)});
-$('jouer').onclick=()=>{son();mode='pied';cy=H.a+PI;$('accueil').hidden=true;$('jeu').hidden=false;nouveau();boutons();$('jouer').blur();dire('Yalla, Yassine!')};
-window.__casa={get ac(){return ac},get sortie(){return sortie},H,C,Mi,E,get mode(){return mode},cam:(a,b)=>{cy=a;cp=b;repriseCam=99},R,gens,trafic};
+$('jouer').onclick=()=>{son();capteur();mode='pied';cy=H.a+PI;$('accueil').hidden=true;$('jeu').hidden=false;nouveau();boutons();$('jouer').blur();dire('Yalla, Yassine!')};
+window.__casa={I,get kl(){return kl},get ac(){return ac},get sortie(){return sortie},H,C,Mi,E,get mode(){return mode},cam:(a,b)=>{cy=a;cp=b;repriseCam=99},R,gens,trafic};
 }
 </script></body></html>
