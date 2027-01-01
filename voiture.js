@@ -72,11 +72,12 @@ const joints=fus(...[1,-1].flatMap(s=>[box(.006,.42,.008,s*.934,.64,-.4),box(.00
 const poig=fus(...[1,-1].flatMap(s=>[box(.012,.026,.2,s*.932,.8,-.18),box(.012,.026,.2,s*.93,.81,-.86)]));
 const plaque=fus(box(.5,.11,.01,0,.5,2.372),box(.5,.11,.01,0,.56,-2.372));
 // inscription : enseigne lumineuse sur le toit (avant et arriere) et lettres collees sur la vitre du toit
-const TEXTE='For Hannaoui';
+const TEXTE='For Hannaoui',PLAQUE='H.S ww 2027';
 function ecrit(w,h,lignes,fond,encre){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;
   const f=()=>{x.clearRect(0,0,w,h);if(fond){x.fillStyle=fond;x.fillRect(0,0,w,h)}x.fillStyle=encre;x.textAlign='center';x.textBaseline='middle';const e=h/lignes.length;lignes.forEach((l,i)=>{let s=e*.78;do{x.font=`700 ${s}px Rubik,Arial,sans-serif`;s-=2}while(x.measureText(l).width>w*.92);x.fillText(l,w/2,e*(i+.53))});t.needsUpdate=true};f();document.fonts?.load('700 40px Rubik').then(f).catch(()=>{});return t}
 function enseigne(g){const te=ecrit(1024,200,[TEXTE],'#fff8ea','#6d0012'),m=new T.MeshStandardMaterial({map:te,emissive:0xffffff,emissiveMap:te,emissiveIntensity:.16,roughness:.6}),y=hab(.12,1)[1]+.135;
   const b=new T.Mesh(new T.BoxGeometry(1.16,.25,.13).translate(0,y,.12),M.noir);b.castShadow=true;g.add(b,new T.Mesh(new T.PlaneGeometry(1.1,.215).rotateY(Math.PI).translate(0,y,.053),m),new T.Mesh(new T.PlaneGeometry(1.1,.215).translate(0,y,.187),m));
+  g.add(new T.Mesh(new T.BoxGeometry(.66,.17,.012).translate(0,.56,-2.376),M.noir),new T.Mesh(new T.PlaneGeometry(.63,.142).rotateY(Math.PI).translate(0,.56,-2.3835),new T.MeshStandardMaterial({map:ecrit(1024,230,[PLAQUE],'#f7f7f2','#0c0d10'),roughness:.5})));
   const P=[],U=[],I=[],n=16,k=10;for(let i=0;i<=n;i++)for(let j=0;j<=k;j++){const x=lerp(-.5,.5,i/n),z=lerp(-.93,-.13,j/k);let a=0,c=1;for(let q=0;q<22;q++){const o=(a+c)/2;hab(z,o)[0]>Math.abs(x)?a=o:c=o}P.push(x,hab(z,a)[1]+.01,z);U.push(1-i/n,j/k);if(i<n&&j<k){const q=i*(k+1)+j,w=q+k+1;I.push(q,q+1,w,q+1,w+1,w)}}
   const s=new T.BufferGeometry();s.setAttribute('position',new T.Float32BufferAttribute(P,3));s.setAttribute('uv',new T.Float32BufferAttribute(U,2));s.setIndex(I);s.computeVertexNormals();g.add(new T.Mesh(s,new T.MeshStandardMaterial({map:ecrit(512,410,TEXTE.split(' '),null,'#fff8ea'),transparent:true,roughness:.5,polygonOffset:true,polygonOffsetFactor:-2})))}
 window.creerVoiture=function(couleur,detail=true){
