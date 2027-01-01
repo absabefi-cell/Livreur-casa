@@ -18,7 +18,7 @@ const saute=k=>st>2?station(3+(st-3+k+DIRECT.length)%DIRECT.length):charge(no+k)
 au.onended=()=>st>2?charge(0):charge(no+1);au.onplaying=()=>{rates=0;affiche()};
 au.onerror=()=>{if(!au.getAttribute('src'))return;if(st>2)return affiche('Pas de signal');if(++rates<liste().length)charge(no+1);else affiche('Lecture impossible')};
 document.addEventListener('visibilitychange',joue);
-$('radio').onclick=()=>{$('poste').hidden=!$('poste').hidden;if(!$('poste').hidden&&!marche)$('rmarche').onclick()};
+$('radio').onclick=()=>{$('reglage').hidden=true;$('poste').hidden=!$('poste').hidden;if(!$('poste').hidden&&!marche)$('rmarche').onclick()};
 $('rmarche').onclick=()=>{marche=!marche;ecrit('casaRadio',marche?1:0);affiche();joue()};
 $('rprec').onclick=()=>saute(-1);$('rsuiv').onclick=()=>saute(1);
 $('rstation').onchange=e=>{const s=+e.target.value;e.target.blur();marche=true;ecrit('casaRadio',1);station(s);if(s===2&&!perso.length)affiche('Touche Choisir mes chansons')};
