@@ -169,13 +169,19 @@ function avance(v){if(v){recule(0);$('poste').hidden=$('reglage').hidden=true}E.
 $('b1').addEventListener('pointerdown',e=>{e.preventDefault();if(!E.b1&&Math.max(H.v,Math.abs(C.v))<1)centrer();avance(!E.b1)});
 {const o=$('b2'),f=v=>e=>{e.preventDefault();if(v){avance(0);recule(0);try{o.setPointerCapture(e.pointerId)}catch(_){}}E.b2=v;o.classList.toggle('on',!!v)};o.addEventListener('pointerdown',f(1));for(const n of['pointerup','pointercancel','lostpointercapture'])o.addEventListener(n,f(0))}
 // ---------- volant : inclinaison du telephone ----------
-const I={vu:false,on:true,brut:0,zero:0,x:0};
-addEventListener('deviceorientation',e=>{if(e.beta==null||e.gamma==null)return;const b=e.beta*PI/180,g=e.gamma*PI/180,a=(screen.orientation?.angle??window.orientation??0)*PI/180;
- const ux=-Math.cos(b)*Math.sin(g),uy=Math.sin(b);I.brut=Math.asin(clamp(-(ux*Math.cos(a)-uy*Math.sin(a)),-1,1))*180/PI;if(!I.vu){I.vu=true;centrer();btVolant()}});
+const I={vu:false,on:true,brut:0,zero:0,x:0,t:0,src:''};
+// (ux,uy) : direction du haut dans le repere du telephone. Deux capteurs possibles ; le second sert si le premier se tait.
+function penche(ux,uy,src){const a=(screen.orientation?.angle??window.orientation??0)*PI/180,n=performance.now();if(src==='mouvement'&&I.src==='orientation'&&n-I.t<600)return;
+ const b=Math.asin(clamp(-(ux*Math.cos(a)-uy*Math.sin(a)),-1,1))*180/PI,neuf=!I.vu||I.src!==src||n-I.t>3000;I.brut=src==='mouvement'&&!neuf?I.brut+(b-I.brut)*.3:b;I.t=n;I.src=src;if(!I.vu){I.vu=true;centrer()}if(neuf)btVolant()}
+const parOrientation=e=>{if(e.beta==null||e.gamma==null)return;const b=e.beta*PI/180,g=e.gamma*PI/180;penche(-Math.cos(b)*Math.sin(g),Math.sin(b),'orientation')};
+addEventListener('deviceorientation',parOrientation);addEventListener('deviceorientationabsolute',e=>{if(I.src!=='orientation'||performance.now()-I.t>600)parOrientation(e)});
+const pomme=/iPhone|iPad|iPod/.test(navigator.userAgent)?-1:1;
+addEventListener('devicemotion',e=>{const g=e.accelerationIncludingGravity;if(!g||g.x==null||g.y==null)return;const l=Math.hypot(g.x,g.y,g.z||0);if(l>5)penche(pomme*g.x/l,pomme*g.y/l,'mouvement')});
+setInterval(()=>{if(I.vu&&performance.now()-I.t>2500){I.vu=false;btVolant()}},1000);
 function centrer(){I.zero=clamp(I.brut,-25,25)}
 function incline(dt){let d=0;if(I.vu&&I.on){const q=I.brut-I.zero,m=Math.max(0,Math.abs(q)-2)/24;d=Math.sign(q)*Math.pow(Math.min(1,m),1.25)}I.x+=(d-I.x)*Math.min(1,dt*12);if(!pm)bout.style.transform=Math.abs(I.x)>.02?`translate(${I.x*42}px,0)`:''}
-function btVolant(){$('volant').hidden=!I.vu;$('volant').innerHTML='Volant :<br>'+(I.on?'téléphone':'rond')}
-$('volant').onclick=()=>{I.on=!I.on;centrer();btVolant();dire(I.on?'Tourne le téléphone':'Utilise le rond')};
+function btVolant(){$('volant').hidden=!I.vu&&!navigator.maxTouchPoints;$('volant').innerHTML='Volant :<br>'+(!I.on?'rond':I.vu?'téléphone':'sans capteur');$('volant').style.background=I.on&&I.vu?'':'#c8102e'}btVolant();
+$('volant').onclick=()=>{capteur();if(!I.vu&&I.on)return dire('Capteur bloqué : utilise le rond');I.on=!I.on;centrer();btVolant();dire(I.on?'Tourne le téléphone':'Utilise le rond')};
 let eveil;async function veille(){try{eveil=await navigator.wakeLock.request('screen')}catch(e){}}document.addEventListener('visibilitychange',()=>{if(!document.hidden&&mode!=='accueil')veille()});
 function capteur(){try{const D=window.DeviceOrientationEvent;if(D&&D.requestPermission)D.requestPermission().catch(()=>{})}catch(e){}veille()}
 addEventListener('contextmenu',e=>e.preventDefault());addEventListener('blur',()=>{for(const k in K)K[k]=0;E.b2=0;avance(0);recule(0)});
