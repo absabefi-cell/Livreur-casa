@@ -35,7 +35,9 @@ button:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
 #accueil h1{font:400 clamp(58px,19vw,120px)/.82 Lalezar,Rubik,sans-serif;margin:0;color:var(--craie);text-shadow:0 3px 0 var(--rouge),0 6px 22px #0006}
 #accueil p{margin:0 0 14px;max-width:34ch;text-shadow:0 1px 5px #000c}
 #jouer{width:100%;max-width:420px;min-height:60px;border-radius:14px;background:var(--rouge);font-size:21px;font-weight:700}#jouer:disabled{background:#14211fcc}
-@media(max-height:480px){#poste,#reglage{left:204px;top:12px;width:262px}#son{right:136px;top:12px}#volant{right:136px;top:62px}}
+@media(max-height:480px){#but{padding:6px 10px;top:8px}#argent{top:66px;font-size:22px}#bord{top:92px}#poste,#reglage{left:204px;top:8px;width:262px;padding:8px;gap:6px}
+#carte{width:84px;height:84px;top:8px}#auto{right:106px;top:6px;width:88px;font-size:12px}#auto b{font-size:26px}#son{right:204px;top:8px}#volant{right:204px;top:58px}
+#manche{left:16px;bottom:10px;width:112px;height:112px}#b1{right:16px;bottom:12px;width:80px;height:80px}#b2{right:104px;bottom:12px;width:68px;height:68px}#b3{right:16px;bottom:98px;width:66px;height:66px}#b5{right:104px;bottom:86px;width:66px;height:66px}#b4{right:180px;bottom:12px;width:60px;height:60px}#msg{top:30%;font-size:26px}}
 [hidden]{display:none!important}
 </style></head><body>
 <canvas id="vue"></canvas>
@@ -180,8 +182,9 @@ addEventListener('devicemotion',e=>{const g=e.accelerationIncludingGravity;if(!g
 setInterval(()=>{if(I.vu&&performance.now()-I.t>2500){I.vu=false;btVolant()}},1000);
 function centrer(){I.zero=clamp(I.brut,-25,25)}
 function incline(dt){let d=0;if(I.vu&&I.on){const q=I.brut-I.zero,m=Math.max(0,Math.abs(q)-2)/24;d=Math.sign(q)*Math.pow(Math.min(1,m),1.25)}I.x+=(d-I.x)*Math.min(1,dt*12);if(!pm)bout.style.transform=Math.abs(I.x)>.02?`translate(${I.x*42}px,0)`:''}
-function btVolant(){$('volant').hidden=!I.vu&&!navigator.maxTouchPoints;$('volant').innerHTML='Volant :<br>'+(!I.on?'rond':I.vu?'téléphone':'sans capteur');$('volant').style.background=I.on&&I.vu?'':'#c8102e'}btVolant();
-$('volant').onclick=()=>{capteur();if(!I.vu&&I.on)return dire('Capteur bloqué : utilise le rond');I.on=!I.on;centrer();btVolant();dire(I.on?'Tourne le téléphone':'Utilise le rond')};
+const cadre=(()=>{try{return self!==top}catch(e){return true}})();
+function btVolant(){$('volant').hidden=!I.vu&&!navigator.maxTouchPoints;$('volant').innerHTML='Volant :<br>'+(!I.on?'rond':I.vu?'téléphone':cadre?'ouvre Chrome':'sans capteur');$('volant').style.background=I.on&&I.vu?'':'#c8102e'}btVolant();
+$('volant').onclick=()=>{capteur();if(!I.vu&&I.on){if(cadre)window.open('https://absabefi-cell.github.io/Livreur-casa/','_blank','noopener');return dire(cadre?'Ouvre le jeu dans Chrome':'Capteur bloqué : utilise le rond')}I.on=!I.on;centrer();btVolant();dire(I.on?'Tourne le téléphone':'Utilise le rond')};
 let eveil;async function veille(){try{eveil=await navigator.wakeLock.request('screen')}catch(e){}}document.addEventListener('visibilitychange',()=>{if(!document.hidden&&mode!=='accueil')veille()});
 function capteur(){try{const D=window.DeviceOrientationEvent;if(D&&D.requestPermission)D.requestPermission().catch(()=>{})}catch(e){}veille()}
 addEventListener('contextmenu',e=>e.preventDefault());addEventListener('blur',()=>{for(const k in K)K[k]=0;E.b2=0;avance(0);recule(0)});
